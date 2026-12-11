@@ -6,6 +6,7 @@ export const TAZKARTI_MATCHES_URL = 'https://tazkarti.com/#/matches';
 export const TELEGRAM_API_URL = 'https://api.telegram.org';
 export const STATE_KEY = 'al-ahly-ticket-alert-state';
 export const STATUS_KEY = 'al-ahly-ticket-alert-status';
+export const MATCHES_CACHE_SECONDS = 60;
 
 export const DEFAULT_TEAM_PATTERNS = [
   'Al Ahly FC',
@@ -285,9 +286,11 @@ function telegramConfig(env) {
 }
 
 export async function fetchMatches(matchesUrl = DEFAULT_MATCHES_URL, fetchFn = fetch) {
-  const separator = matchesUrl.includes('?') ? '&' : '?';
-  const response = await fetchFn(`${matchesUrl}${separator}_=${Date.now()}`, {
-    headers: { accept: 'application/json' },
+  const response = await fetchFn(matchesUrl, {
+    headers: {
+      accept: 'application/json',
+      'user-agent': 'AlAhlyTicketAlert/1.0 read-only personal match check',
+    },
   });
   if (!response.ok) throw new Error(`Tazkarti request failed: HTTP ${response.status} ${response.statusText}`);
   const data = await response.json();
@@ -383,7 +386,7 @@ export default {
     }
   },
 
-  async fetch(request, env, _context) {
+  async fetch(request, env, context) {
     const url = new URL(request.url);
 
     // Public matching-data proxy for browser/iPhone web clients. Tazkarti's
@@ -398,21 +401,48 @@ export default {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
       if (request.method !== 'GET') return new Response(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, headers: corsHeaders });
 
+      const cache = typeof caches !== 'undefined' ? caches.default : null;
+      const cacheKey = new Request(`${url.origin}/matches-cache`, { method: 'GET' });
+
+      if (cache) {
+        try {
+          const cachedResponse = await cache.match(cacheKey);
+          if (cachedResponse) return cachedResponse.clone();
+        } catch (cacheReadError) {
+          console.warn(`matches cache read failed: ${String(cacheReadError.message || cacheReadError).slice(0, 200)}`);
+        }
+      }
+
       try {
         const sourceUrl = new URL(DEFAULT_MATCHES_URL);
-        sourceUrl.searchParams.set('_', String(Date.now()));
-        const response = await fetch(sourceUrl, { headers: { accept: 'application/json' } });
+        const response = await fetch(sourceUrl, {
+          headers: {
+            accept: 'application/json',
+            'user-agent': 'AlAhlyTicketAlert/1.0 read-only personal match check',
+          },
+        });
         if (!response.ok) throw new Error(`Tazkarti request failed: HTTP ${response.status}`);
         const data = await response.json();
         if (!Array.isArray(data)) throw new Error('Tazkarti response was not a JSON array.');
-        return new Response(JSON.stringify(data), {
+
+        const jsonResponse = new Response(JSON.stringify(data), {
           status: 200,
           headers: {
             ...corsHeaders,
             'content-type': 'application/json; charset=utf-8',
-            'cache-control': 'public, max-age=15, stale-while-revalidate=30',
+            'cache-control': `public, max-age=${MATCHES_CACHE_SECONDS}, stale-while-revalidate=30`,
           },
         });
+
+        if (cache && context?.waitUntil) {
+          context.waitUntil(
+            cache.put(cacheKey, jsonResponse.clone()).catch((cacheWriteError) => {
+              console.warn(`matches cache write failed: ${String(cacheWriteError.message || cacheWriteError).slice(0, 200)}`);
+            }),
+          );
+        }
+
+        return jsonResponse;
       } catch (error) {
         return new Response(JSON.stringify({ error: 'matches_unavailable', message: String(error.message || error).slice(0, 200) }), {
           status: 502,
