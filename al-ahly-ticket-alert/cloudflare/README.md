@@ -17,7 +17,7 @@ The local `alert.mjs` app remains available. This Cloudflare version uses the sa
 ## What runs
 
 ```text
-Cloudflare Cron every minute
+Cloudflare Cron daily at 10:00 Africa/Cairo
   → fetch Tazkarti matches
   → filter Al Ahly matches
   → find event keys not in KV
@@ -68,10 +68,10 @@ The included `cloudflare/wrangler.toml` schedule is:
 
 ```toml
 [triggers]
-crons = ["* * * * *"]
+crons = ["0 8 * * *"]
 ```
 
-That asks Cloudflare to run every minute. Check current Cloudflare Cron Trigger limits/pricing for your plan; scheduled workflows can be delayed. A lower schedule does not create a literal same-second guarantee.
+This asks Cloudflare to run **daily at 10:00 Africa/Cairo during Egypt standard time (UTC+2)**. Cloudflare Cron Triggers use **UTC**, so `0 8 * * *` means `08:00 UTC`. If Egypt DST (UTC+3) is active, use `0 7 * * *`. Confirm your intended timezone. Check current Cloudflare Cron Trigger limits/pricing; scheduled workflows can be delayed.
 
 ### GitHub Actions fallback when native Cloudflare Cron Triggers do not fire
 
@@ -98,10 +98,10 @@ Set **GitHub repository secret** `CHECK_TRIGGER_SECRET` to the same secret as Cl
 Create a GitHub repo, push this project, enable the workflow, and use **Run workflow** once before relying on schedule.
 
 ```text
-Schedule: */5 * * * * + workflow_dispatch
+Schedule: 0 8 * * * + workflow_dispatch
 ```
 
-GitHub scheduled workflows can be delayed and are commonly not run more frequently than every 5 minutes. KV `notifiedKeys` prevents duplicate Telegram messages if Cloudflare native Cron and GitHub Actions both trigger.  
+GitHub scheduled workflows can be delayed. `0 8 * * *` targets **10:00 Africa/Cairo during Egypt standard time (UTC+2)** because GitHub cron uses UTC; use `0 7 * * *` if Egypt DST (UTC+3) is active. KV `notifiedKeys` prevents duplicate Telegram messages if Cloudflare native Cron and GitHub Actions both trigger.  
 The `CHECK_TRIGGER_SECRET` protects `/check`; without it the route returns `404`, and with a wrong secret it returns `401`. It does not expose Telegram secrets.
 
 ## First run

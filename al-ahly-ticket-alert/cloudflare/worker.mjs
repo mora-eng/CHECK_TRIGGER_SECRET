@@ -386,6 +386,41 @@ export default {
   async fetch(request, env, _context) {
     const url = new URL(request.url);
 
+    // Public matching-data proxy for browser/iPhone web clients. Tazkarti's
+    // JSON does not send CORS headers; no account, cookie, secret, or private
+    // data is forwarded. Source matching data is public.
+    if (url.pathname === '/matches') {
+      const corsHeaders = {
+        'access-control-allow-origin': '*',
+        'access-control-allow-methods': 'GET, OPTIONS',
+        'access-control-allow-headers': 'accept',
+      };
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+      if (request.method !== 'GET') return new Response(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, headers: corsHeaders });
+
+      try {
+        const sourceUrl = new URL(DEFAULT_MATCHES_URL);
+        sourceUrl.searchParams.set('_', String(Date.now()));
+        const response = await fetch(sourceUrl, { headers: { accept: 'application/json' } });
+        if (!response.ok) throw new Error(`Tazkarti request failed: HTTP ${response.status}`);
+        const data = await response.json();
+        if (!Array.isArray(data)) throw new Error('Tazkarti response was not a JSON array.');
+        return new Response(JSON.stringify(data), {
+          status: 200,
+          headers: {
+            ...corsHeaders,
+            'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'public, max-age=15, stale-while-revalidate=30',
+          },
+        });
+      } catch (error) {
+        return new Response(JSON.stringify({ error: 'matches_unavailable', message: String(error.message || error).slice(0, 200) }), {
+          status: 502,
+          headers: { ...corsHeaders, 'content-type': 'application/json; charset=utf-8' },
+        });
+      }
+    }
+
     // Protected diagnostic/manual trigger. Without CHECK_TRIGGER_SECRET and
     // Authorization: Bearer <secret>, this endpoint cannot invoke checks.
     if (url.pathname === '/check') {

@@ -2,9 +2,10 @@ name: Trigger Al Ahly match check
 
 on:
   schedule:
-    # GitHub scheduled workflows can be delayed; GitHub commonly requires
-    # scheduled runs to be at least 5 minutes apart.
-    - cron: "*/5 * * * *"
+    # GitHub scheduled workflows can be delayed.
+    # 10:00 Africa/Cairo during Egypt standard time (UTC+2): 08:00 UTC.
+    # Use 07:00 UTC if Egypt DST (UTC+3) is active.
+    - cron: "0 8 * * *"
   workflow_dispatch:
 
 permissions: {}

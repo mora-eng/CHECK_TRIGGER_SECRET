@@ -3,7 +3,9 @@ main = "worker.mjs"
 compatibility_date = "2026-12-11"
 
 [triggers]
-crons = ["* * * * *"]
+# 10:00 Africa/Cairo during Egypt standard time (UTC+2): 08:00 UTC.
+# Cloudflare cron uses UTC; adjust to 07:00 UTC if Egypt DST (UTC+3) is active.
+crons = ["0 8 * * *"]
 
 [vars]
 SEND_EXISTING_ON_START = "true"
