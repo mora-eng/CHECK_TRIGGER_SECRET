@@ -101,7 +101,7 @@ Create a GitHub repo, push this project, enable the workflow, and use **Run work
 Schedule: 0 8 * * * + workflow_dispatch
 ```
 
-GitHub scheduled workflows can be delayed. `0 8 * * *` targets **10:00 Africa/Cairo during Egypt standard time (UTC+2)** because GitHub cron uses UTC; use `0 7 * * *` if Egypt DST (UTC+3) is active. KV `notifiedKeys` prevents duplicate Telegram messages if Cloudflare native Cron and GitHub Actions both trigger.  
+GitHub scheduled workflows can be delayed. `0 8 * * *` targets **10:00 Africa/Cairo during Egypt standard time (UTC+2)** because GitHub cron uses UTC; use `0 7 * * *` if Egypt DST (UTC+3) is active. KV `notifiedKeys` prevents duplicate Telegram messages if Cloudflare native Cron and GitHub Actions both trigger.
 The `CHECK_TRIGGER_SECRET` protects `/check`; without it the route returns `404`, and with a wrong secret it returns `401`. It does not expose Telegram secrets.
 
 ## First run
