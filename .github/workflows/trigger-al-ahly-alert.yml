@@ -1,0 +1,29 @@
+name: Trigger Al Ahly match check
+
+on:
+  schedule:
+    # GitHub scheduled workflows can be delayed; GitHub commonly requires
+    # scheduled runs to be at least 5 minutes apart.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  trigger-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger protected Cloudflare check
+        env:
+          CHECK_TRIGGER_SECRET: ${{ secrets.CHECK_TRIGGER_SECRET }}
+          CHECK_URL: https://al-ahly-ticket-alert.omar-ahly-ticket-alert.workers.dev/check
+        run: |
+          if [ -z "$CHECK_TRIGGER_SECRET" ]; then
+            echo "CHECK_TRIGGER_SECRET is not set"
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $CHECK_TRIGGER_SECRET" \
+            "$CHECK_URL"
+          echo

@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+.dev.vars
+state.json
+*.tmp
+logs/
+.wrangler/
+cloudflare/.wrangler/
+cloudflare/.dev.vars
+*.log
