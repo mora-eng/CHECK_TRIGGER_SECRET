@@ -1,0 +1,23 @@
+name = "al-ahly-ticket-alert"
+main = "worker.mjs"
+compatibility_date = "2026-12-11"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+SEND_EXISTING_ON_START = "true"
+
+[[kv_namespaces]]
+binding = "MATCHES_KV"
+id = "8aacc5d54ed6429d86b0b89202f4d20a" # Secrets are set with wrangler secret, not committed.
+
+# Required secrets:
+#   TELEGRAM_BOT_TOKEN
+#   TELEGRAM_CHAT_ID
+#
+# Optional variables can be added:
+#   MATCHES_URL = "https://tazkarti.com/data/matches-list-json.json"
+#   TELEGRAM_API_URL = "https://api.telegram.org"
+#   TEAM_PATTERNS = "Al Ahly FC,Al Ahly,الأهلي,النادي الأهلي"
+#   SEND_EXISTING_ON_START = "true"

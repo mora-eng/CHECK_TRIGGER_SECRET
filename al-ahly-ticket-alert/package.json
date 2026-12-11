@@ -1,0 +1,20 @@
+{
+  "name": "al-ahly-ticket-alert",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram notifications when Al Ahly match tickets appear on Tazkarti.",
+  "scripts": {
+    "start": "node alert.mjs",
+    "check-once": "node alert.mjs --once",
+    "check-once-dry-run": "node alert.mjs --once --dry-run --send-existing",
+    "print-current": "node alert.mjs --print",
+    "test-telegram": "node alert.mjs --test-telegram",
+    "test-whatsapp": "node alert.mjs --test-whatsapp",
+    "telegram-chat-id": "node alert.mjs --telegram-chat-id",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
